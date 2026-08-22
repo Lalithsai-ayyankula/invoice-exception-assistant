@@ -85,6 +85,16 @@ class InMemoryReviewRepository:
         with self._lock:
             return self._analyses.get(analysis_id)
 
+    def remove_analysis(self, analysis_id: str) -> bool:
+        with self._lock:
+            record = self._analyses.pop(analysis_id, None)
+            if record is None:
+                return False
+            self._results.pop(record.invoice_id, None)
+            self._invoice_numbers.discard(record.invoice_number)
+            self._persist_analyses()
+            return True
+
     def get_result(self, invoice_id: str) -> Any | None:
         with self._lock:
             return self._results.get(invoice_id)

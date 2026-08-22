@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Trash2,
   X,
 } from 'lucide-react'
 import { AnalysisHistoryRecord } from '../../types'
@@ -21,13 +22,14 @@ interface SidebarProps {
   activeAnalysisId: string | null
   onNewAnalysis: () => void
   onOpenAnalysis: (id: string) => void
+  onDeleteAnalysis: (id: string) => void
 }
 
 const navigation: { label: AppPage; icon: React.ElementType }[] = [
   { label: 'Dashboard', icon: LayoutDashboard },
 ]
 
-export const Sidebar: React.FC<SidebarProps> = ({ activePage, onNavigate, isOpen, onClose, onSignOut, analysisHistory, activeAnalysisId, onNewAnalysis, onOpenAnalysis }) => (
+export const Sidebar: React.FC<SidebarProps> = ({ activePage, onNavigate, isOpen, onClose, onSignOut, analysisHistory, activeAnalysisId, onNewAnalysis, onOpenAnalysis, onDeleteAnalysis }) => (
   <>
     {isOpen && <button className="fixed inset-0 z-30 bg-slate-900/25 lg:hidden" onClick={onClose} aria-label="Close navigation" />}
     <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
@@ -67,11 +69,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ activePage, onNavigate, isOpen
           <div className="mt-2 max-h-[min(38vh,22rem)] space-y-1 overflow-y-auto pr-1">
             {analysisHistory.length ? analysisHistory.map(record => {
               const active = record.id === activeAnalysisId
-              return <button key={record.id} type="button" onClick={() => { onOpenAnalysis(record.id); onClose() }} className={`w-full rounded-lg border px-3 py-2 text-left transition-colors hover:bg-secondary ${active ? 'border-primary/30 bg-cyan-500/10' : 'border-transparent'}`} aria-current={active ? 'page' : undefined}>
-                <p className="truncate text-xs font-semibold text-foreground">{record.vendorName}</p>
-                <p className="mt-1 truncate text-[11px] text-muted-foreground">{record.invoiceNumber} · {record.poNumber}</p>
-                <p className="mt-1 text-[10px] text-muted-foreground">{new Date(record.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
-              </button>
+              return <div key={record.id} className={`group flex w-full items-start rounded-lg border transition-colors hover:bg-secondary ${active ? 'border-primary/30 bg-cyan-500/10' : 'border-transparent'}`}>
+                <button type="button" onClick={() => { onOpenAnalysis(record.id); onClose() }} className="min-w-0 flex-1 px-3 py-2 text-left" aria-current={active ? 'page' : undefined}>
+                  <p className="truncate text-xs font-semibold text-foreground">{record.vendorName}</p>
+                  <p className="mt-1 truncate text-[11px] text-muted-foreground">{record.invoiceNumber} · {record.poNumber}</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">{new Date(record.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                </button>
+                <button type="button" onClick={() => onDeleteAnalysis(record.id)} className="mr-1 mt-1 rounded-md p-2 text-muted-foreground opacity-0 transition-opacity hover:bg-red-50 hover:text-red-600 group-hover:opacity-100 focus:opacity-100" aria-label={`Delete analysis for ${record.invoiceNumber}`} title="Delete analysis">
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             }) : <p className="px-3 py-3 text-xs text-muted-foreground">No recent analyses</p>}
           </div>
         </div>

@@ -237,6 +237,13 @@ def get_analysis(analysis_id: str):
     return record
 
 
+@app.delete('/api/analyses/{analysis_id}')
+def delete_analysis(analysis_id: str):
+    if not repository.remove_analysis(analysis_id):
+        raise HTTPException(404, 'Analysis not found.')
+    return {'status': 'deleted', 'analysis_id': analysis_id}
+
+
 @app.get('/api/invoices/{invoice_id}', response_model=AnalysisResult)
 def get_invoice(invoice_id: str):
     result = repository.get_result(invoice_id)

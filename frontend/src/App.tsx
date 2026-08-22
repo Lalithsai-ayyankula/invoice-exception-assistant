@@ -279,6 +279,24 @@ function App() {
       setToast(error.message || 'That saved analysis is no longer available')
     }
   }, [])
+
+  const handleDeleteAnalysis = useCallback(async (id: string) => {
+    const record = analysisHistory.find(item => item.id === id)
+    if (!record || !window.confirm(`Delete the analysis for ${record.invoiceNumber}?`)) return
+    try {
+      await api.deleteAnalysis(id)
+      setAnalysisHistory(current => current.filter(item => item.id !== id))
+      if (activeAnalysisId === id) {
+        setActiveAnalysisId(null)
+        setAnalysis(null)
+        setActivePage('Dashboard')
+      }
+      setToast('Analysis deleted')
+    } catch (error) {
+      console.error('Analysis could not be deleted:', error)
+      setToast('Analysis could not be deleted')
+    }
+  }, [activeAnalysisId, analysisHistory])
   
   // Chat handler
   const handleChat = useCallback(async (request: { invoice_id: string; question: string }) => {
@@ -352,7 +370,7 @@ function App() {
 
   return (
     <div className="flex min-h-screen bg-transparent">
-      <Sidebar activePage={activePage} onNavigate={handleNavigate} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} onSignOut={handleSignOut} analysisHistory={analysisHistory} activeAnalysisId={activeAnalysisId} onNewAnalysis={handleNewReview} onOpenAnalysis={handleOpenAnalysis} />
+      <Sidebar activePage={activePage} onNavigate={handleNavigate} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} onSignOut={handleSignOut} analysisHistory={analysisHistory} activeAnalysisId={activeAnalysisId} onNewAnalysis={handleNewReview} onOpenAnalysis={handleOpenAnalysis} onDeleteAnalysis={handleDeleteAnalysis} />
       <div className="flex min-w-0 flex-1 flex-col">
       <Header
         health={health}

@@ -71,6 +71,11 @@ export const api = {
     return handleResponse<AnalysisRecordResponse>(response)
   },
 
+  async deleteAnalysis(analysisId: string): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/analyses/${encodeURIComponent(analysisId)}`, { method: 'DELETE' })
+    await handleResponse<{ status: string; analysis_id: string }>(response)
+  },
+
   async chat(request: ChatRequest): Promise<ChatResponse> {
     const response = await fetch(`${API_BASE_URL}/chat`, {
       method: 'POST',

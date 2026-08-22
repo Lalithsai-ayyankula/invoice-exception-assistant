@@ -51,6 +51,11 @@ def test_upload_analyze_chat_and_cleanup():
     assert client.post('/api/chat', json={'invoice_id': 'missing', 'question': 'Why?'}).status_code == 404
 
     assert client.get(f'/api/invoices/{invoice_id}').status_code == 200
+    deleted = client.delete(f'/api/analyses/{analysis_id}')
+    assert deleted.status_code == 200
+    assert client.get(f'/api/analyses/{analysis_id}').status_code == 404
+    assert client.get(f'/api/invoices/{invoice_id}').status_code == 404
+    assert client.delete(f'/api/analyses/{analysis_id}').status_code == 404
 
 
 def test_analyze_requires_both_ids():
