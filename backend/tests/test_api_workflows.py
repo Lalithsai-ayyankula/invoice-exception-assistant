@@ -17,6 +17,11 @@ def upload(path: Path, endpoint: str):
 
 def test_health_and_upload_validation():
     assert client.get('/api/health').status_code == 200
+    preflight = client.options('/api/analyses/test', headers={
+        'Origin': 'http://localhost:3000',
+        'Access-Control-Request-Method': 'DELETE',
+    })
+    assert preflight.status_code == 200
     assert client.post('/api/invoices/upload', files={'file': ('bad.pdf', b'not pdf', 'application/pdf')}).status_code in (400, 422)
     assert client.post('/api/invoices/upload', files={'file': ('empty.pdf', b'', 'application/pdf')}).status_code in (400, 422)
     assert client.post('/api/invoices/upload', files={'file': ('invoice.txt', b'hello', 'text/plain')}).status_code == 400
