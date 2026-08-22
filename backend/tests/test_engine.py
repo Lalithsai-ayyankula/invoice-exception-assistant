@@ -3,6 +3,8 @@ from app.schemas.domain import *
 from app.services.line_matcher import match_lines
 from app.services.exception_engine import validate
 from fastapi.testclient import TestClient
+from app.services.invoice_extractor import extractor as invoice_extractor
+from app.services.po_extractor import extractor as po_extractor
 
 client = TestClient(app)
 
@@ -38,6 +40,37 @@ def test_price_quantity_tax():
     assert ExceptionType.PRICE_MISMATCH in types
     assert ExceptionType.QUANTITY_MISMATCH in types
     assert ExceptionType.TAX_MISMATCH in types
+
+
+def test_extractors_accept_compact_uploaded_document_layout(monkeypatch):
+    invoice_text = '''COMMERCIAL INVOICE
+Vendor Acme Office Supplies Ltd.
+Invoice Number INV-2026-0042
+Purchase Order
+Number
+PO-2026-0108
+Invoice Date August 22, 2026
+Currency USD
+LAP-001 Business Laptop 2 1,250.00 10% 2,500.00'''
+    po_text = '''PURCHASE ORDER
+Vendor Acme Office Supplies Ltd.
+PO Number PO-2026-0108
+PO Date August 15, 2026
+Currency USD
+LAP-001 Business Laptop 2 1,200.00 10%'''
+    page = lambda text: [{'page': 1, 'text': text}]
+    monkeypatch.setattr(invoice_extractor, 'extract_document', lambda path: page(invoice_text))
+    monkeypatch.setattr(po_extractor, 'extract_document', lambda path: page(po_text))
+
+    invoice = invoice_extractor.extract_invoice('invoice.pdf')
+    purchase_order = po_extractor.extract_po('po.pdf')
+
+    assert invoice.vendor_name == 'Acme Office Supplies Ltd.'
+    assert invoice.po_number == 'PO-2026-0108'
+    assert len(invoice.line_items) == 1
+    assert purchase_order.vendor_name == 'Acme Office Supplies Ltd.'
+    assert purchase_order.po_number == 'PO-2026-0108'
+    assert len(purchase_order.line_items) == 1
 
 
 def test_unmatched():

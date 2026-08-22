@@ -19,10 +19,10 @@ def extract_invoice(path):
     pages=extract_document(path); full='\n'.join(p['text'] for p in pages); doc=Path(path).name
     inv=Invoice(
       invoice_number=first(r'Invoice\s*(?:No\.?|Number)\s*[:#-]?\s*([A-Z0-9-]+)',full),
-      invoice_date=first(r'Invoice\s*Date\s*[:#-]?\s*([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}/[0-9]{2}/[0-9]{4})',full),
-    vendor_name=first(r'(?:^|\n)\s*Vendor\s*[:#-]\s*(.+)',full),
+            invoice_date=first(r'Invoice\s*Date\s*[:#-]?\s*([A-Za-z]+\s+\d{1,2},\s+\d{4}|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}/[0-9]{2}/[0-9]{4})',full),
+        vendor_name=first(r'(?:^|\n)\s*Vendor(?!\s+Address)\s*[:#-]?\s+(.+)',full),
       vendor_id=first(r'Vendor\s*ID\s*[:#-]?\s*([A-Z0-9-]+)',full),
-      po_number=first(r'PO\s*(?:No\.?|Number)\s*[:#-]?\s*([A-Z0-9-]+)',full),
+    po_number=first(r'(?:PO\s*(?:No\.?|Number)|Purchase\s+Order\s*(?:Number|No\.?))\s*[:#-]?\s*([A-Z0-9-]+)',full),
       currency=first(r'Currency\s*[:#-]?\s*([A-Z]{3}|₹)',full),
       subtotal=num(first(r'Subtotal\s*[:₹$-]*\s*([0-9,]+(?:\.[0-9]+)?)',full)),
       tax=num(first(r'(?:Tax|GST)\s*(?:Amount)?\s*[:₹$-]*\s*([0-9,]+(?:\.[0-9]+)?)',full)),
@@ -52,6 +52,14 @@ def extract_invoice(path):
             li.warnings.append('Line total is inconsistent with quantity x unit price.')
         if li.tax_rate is not None and li.tax_amount is not None and li.line_total is not None and abs(li.line_total*li.tax_rate/100-li.tax_amount) > 0.05:
             li.warnings.append('Tax amount is inconsistent with tax rate and line total.')
+        inv.line_items.append(li)
+    compact_line_re=re.compile(r'^\s*([A-Z0-9._-]+)\s+(.+?)\s+(\d+(?:\.\d+)?)\s+([0-9,]+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+([0-9,]+(?:\.\d+)?)\s*$',re.M)
+    for index, m in enumerate(compact_line_re.finditer(full), 1):
+        sku, desc, qty, price, tr, lt = m.groups()
+        li=LineItem(line_number=index,sku=sku,description=desc.strip(),quantity=num(qty),unit_price=num(price),tax_rate=num(tr),line_total=num(lt))
+        page=next((p for p in pages if m.group(0) in p['text']),pages[0])
+        for field in ['quantity','unit_price','tax_rate','line_total']:
+            li.sources[field]=source(doc,page['page'],f'line_items[{index-1}].{field}',m.group(0))
         inv.line_items.append(li)
     if not inv.line_items: inv.warnings.append('No invoice line items detected')
     inv.warnings.extend(warning for item in inv.line_items for warning in item.warnings)
